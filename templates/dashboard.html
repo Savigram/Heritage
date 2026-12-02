@@ -21,15 +21,16 @@
     { cat: "Bank Accounts",  icon: "🏦", name: "Savings Account",     detail: "Held by admin",         value: 1500000,  status: "active" },
     { cat: "Bank Accounts",  icon: "🏦", name: "Checking Account",    detail: "Bank name",             value: null,     status: "active" },
     { cat: "Bank Accounts",  icon: "🏦", name: "Future balance",      detail: "Expected soon",         value: 50000000, status: "expected" },
-    { cat: "Treasury Bonds", icon: "📜", name: "U.S. Treasury Bonds", detail: "Held with bank/broker", value: null,     status: "active" },
-    { cat: "Treasury Bonds", icon: "📜", name: "Treasury Bills",      detail: "",                      value: null,     status: "active" },
+    { cat: "Treasury Bonds", icon: "📜", name: "U.S. Treasury Bonds", detail: "Held with bank/broker", value: 3000000,  status: "active" },
+    { cat: "Treasury Bonds", icon: "📜", name: "Treasury Bills",      detail: "",                      value: 1000000,  status: "active" },
   ];
 
-  // Tax records: status only
+  // Tax, IRS & insurance records (all zero balance)
   const TAXES = [
-    { name: "IRS Federal Tax Filing",   period: "2025", status: "Pending confirmation" },
-    { name: "State Tax Filing (Texas)", period: "2025", status: "Pending confirmation" },
-    { name: "Property Tax",             period: "2026", status: "Pending confirmation" },
+    { name: "Insurance",                period: "2026", balance: 0, status: "Zero balance" },
+    { name: "IRS Federal Tax Filing",   period: "2025", balance: 0, status: "Zero balance" },
+    { name: "State Tax Filing (Texas)", period: "2025", balance: 0, status: "Zero balance" },
+    { name: "Property Tax",             period: "2026", balance: 0, status: "Zero balance" },
   ];
 
   // Dated totals for the history chart (needs at least two)
@@ -213,10 +214,10 @@
     </template>
   </div>
 
-  <!-- 5. TAX & COMPLIANCE -->
+  <!-- 5. TAX, IRS & INSURANCE -->
   <section class="rounded-3xl border border-slate-800 bg-card p-5">
-    <h2 class="font-serif text-xl font-semibold">🧾 Tax &amp; Compliance</h2>
-    <p class="mb-3 text-sm text-slate-400">Filing status as confirmed by the administrator</p>
+    <h2 class="font-serif text-xl font-semibold">🧾 Tax, IRS &amp; Insurance</h2>
+    <p class="mb-3 text-sm text-slate-400">Outstanding balances as confirmed by the administrator</p>
     <div class="space-y-2">
       <template x-for="t in taxes" :key="t.name">
         <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-ink/50 px-4 py-3">
@@ -224,43 +225,42 @@
             <p class="truncate font-semibold" x-text="t.name"></p>
             <p class="text-xs text-slate-400" x-text="t.period"></p>
           </div>
-          <span class="shrink-0 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold" x-text="t.status"></span>
+          <div class="shrink-0 text-right">
+            <p class="font-mono text-sm font-semibold text-emerald-300" x-show="!hide" x-text="cur + fmt(t.balance)"></p>
+            <p class="font-mono text-sm font-semibold text-emerald-300" x-show="hide" x-cloak>••••</p>
+            <span class="mt-1 inline-block rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300" x-text="t.status"></span>
+          </div>
         </div>
       </template>
     </div>
   </section>
 
-  <!-- 6. PLACEHOLDER TILES -->
+  <!-- 6. FEATURE TILES -->
   <section class="grid grid-cols-2 gap-3">
-    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-emerald-950 text-xl">➤</div>
       <p class="mt-2 font-semibold">Transfer Funds</p>
       <p class="text-xs text-slate-400">Internal &amp; External</p>
-      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
-    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">🏛</div>
       <p class="mt-2 font-semibold">Withdrawals</p>
       <p class="text-xs text-slate-400">Request &amp; Approval</p>
-      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
-    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-800 text-xl">📄</div>
       <p class="mt-2 font-semibold">Statements</p>
       <p class="text-xs text-slate-400">Tax &amp; Audit Ready</p>
-      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
-    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">👥</div>
       <p class="mt-2 font-semibold">Beneficiaries</p>
       <p class="text-xs text-slate-400">Trust &amp; Allocation</p>
-      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
-    <div class="col-span-2 rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+    <div class="col-span-2 rounded-2xl border border-slate-800 bg-card p-4 text-center">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-800 text-xl">💳</div>
       <p class="mt-2 font-semibold">Black Metal Card</p>
       <p class="text-xs text-slate-400">Limits &amp; Concierge</p>
-      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
   </section>
 
