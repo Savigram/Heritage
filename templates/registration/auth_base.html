@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" class="bg-[#070b17] text-slate-100">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Heritage Wealth Management{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['"Playfair Display"', 'serif'] },
+      colors: { gold: '#f5b83d', ink: '#0b1226', card: '#0f172a' }
+    }}}
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>[x-cloak]{display:none !important}</style>
+</head>
+<body class="min-h-screen font-sans flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-6">
+      <div class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-emerald-400/40 bg-ink text-2xl text-gold">♛</div>
+      <h1 class="font-serif text-3xl font-bold text-gold">Heritage Wealth Management</h1>
+      <p class="mt-1 text-sm text-slate-400">{% block subtitle %}{% endblock %}</p>
+    </div>
+    <div class="space-y-4 rounded-3xl border border-slate-800 bg-card p-6">
+      {% block content %}{% endblock %}
+    </div>
+    <p class="mt-4 text-center text-sm text-slate-400">
+      <a href="{% url 'login' %}" class="text-gold hover:underline">Back to login</a>
+    </p>
+  </div>
+</body>
+</html>

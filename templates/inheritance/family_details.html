@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div x-data="{ open: false }">
+    <a href="{% url 'family_list' %}" class="text-sm text-slate-400">← Families</a>
+    <div class="flex justify-between items-center mt-2 mb-5">
+        <h1 class="text-xl font-semibold">{{ family.name }}</h1>
+        {% if is_owner %}
+        <form method="post" action="{% url 'family_delete' family.pk %}"
+            @submit="if(!confirm('Delete this family and all its assets?')) $event.preventDefault()">
+            {% csrf_token %}<button class="text-xs text-red-400">Delete family</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <h2 class="font-semibold mb-2">Members</h2>
+    <div class="flex flex-wrap gap-2 mb-3">
+        {% for m in family.members.all %}
+        <span class="rounded-full bg-slate-800 px-3 py-1 text-sm flex items-center gap-2">
+            {{ m.username }}{% if m == family.created_by %} (owner){% endif %}
+            {% if is_owner and m != family.created_by %}
+            <form method="post" action="{% url 'family_member_remove' family.pk m.pk %}">{% csrf_token %}<button
+                    class="text-red-400">×</button></form>
+            {% endif %}
+        </span>
+        {% endfor %}
+    </div>
+    {% if is_owner %}
+    <form method="post" action="{% url 'family_member_add' family.pk %}" class="flex gap-2 mb-8">
+        {% csrf_token %}
+        <input name="username" placeholder="Add member by username" required
+            class="flex-1 rounded bg-slate-800 px-3 py-2">
+        <button class="bg-slate-700 px-4 rounded-lg">Add</button>
+    </form>
+    {% endif %}
+
+    <div class="flex justify-between items-center mb-3">
+        <h2 class="font-semibold">Assets</h2>
+        <button @click="open = true" class="bg-amber-500 text-slate-900 px-3 py-1.5 rounded-lg text-sm font-medium">+
+            Add asset</button>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+        {% for a in assets %}
+        <a href="{% url 'asset_detail' a.pk %}"
+            class="rounded-2xl border border-slate-800 bg-slate-900 p-4 hover:border-amber-500/50">
+            <h3 class="font-semibold">{{ a.name }}</h3>
+            <p class="text-sm text-slate-400">{{ a.asset_type }}</p>
+            <p class="text-amber-400 font-bold">{{ a.value }}</p>
+        </a>
+        {% empty %}<p class="text-slate-500">No assets yet.</p>{% endfor %}
+    </div>
+
+    <div x-show="open" x-cloak class="fixed inset-0 bg-black/70 flex items-center justify-center p-4"
+        @keydown.escape.window="open = false">
+        <form method="post" action="{% url 'asset_create' family.pk %}" enctype="multipart/form-data"
+            @click.outside="open = false"
+            class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
+            {% csrf_token %}
+            <h2 class="font-semibold">Add asset</h2>
+            <input name="name" placeholder="Name" required class="w-full rounded bg-slate-800 px-3 py-2">
+            <input name="asset_type" placeholder="Type (land, cash, jewelry...)" required
+                class="w-full rounded bg-slate-800 px-3 py-2">
+            <input type="number" step="0.01" min="0" name="value" placeholder="Value" required
+                class="w-full rounded bg-slate-800 px-3 py-2">
+            <textarea name="description" placeholder="Description"
+                class="w-full rounded bg-slate-800 px-3 py-2"></textarea>
+            <input type="file" name="document" class="text-sm">
+            <div class="flex justify-end gap-2">
+                <button type="button" @click="open = false" class="px-3 py-2 text-slate-400">Cancel</button>
+                <button class="bg-amber-500 text-slate-900 px-4 py-2 rounded-lg font-medium">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" class="bg-[#070b17] text-slate-100">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Heritage Wealth Management{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['"Playfair Display"', 'serif'] },
+          colors: { gold: '#f5b83d', ink: '#0b1226', card: '#0f172a' }
+        }
+      }
+    }
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>
+    [x-cloak] {
+      display: none !important
+    }
+  </style>
+</head>
+
+<body class="min-h-screen font-sans">
+  {% url 'property_list' as u_prop %}
+  {% url 'policy_list' as u_pol %}
+  {% url 'family_list' as u_fam %}
+  {% url 'profile' as u_prof %}
+
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-ink/90 backdrop-blur" x-data="{ menu: false }">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+
+      <!-- Brand -->
+      <a href="{% url 'dashboard' %}" class="flex items-center gap-3">
+        <span
+          class="grid place-items-center h-11 w-11 rounded-xl border border-emerald-400/40 bg-ink text-gold text-xl">♛</span>
+        <span class="leading-tight">
+          <span class="font-serif text-2xl font-bold tracking-wide">HERITAGE</span>
+          <span
+            class="ml-1 align-middle text-[10px] font-semibold tracking-widest text-gold border border-gold/40 bg-gold/10 rounded px-1.5 py-0.5">WEALTH</span>
+          <span class="block text-[11px] tracking-[0.2em] text-slate-400">MANAGEMENT</span>
+        </span>
+      </a>
+
+      <!-- Desktop links -->
+      <nav class="hidden md:flex items-center gap-6 text-sm">
+        <a href="{{ u_prop }}" class="hover:text-gold">Real Estate</a>
+        <a href="{{ u_pol }}" class="hover:text-gold">Insurance</a>
+        <a href="{{ u_fam }}" class="hover:text-gold">Inheritance</a>
+      </nav>
+
+      <!-- Bell + avatar -->
+      <div class="flex items-center gap-3">
+        <button class="relative grid place-items-center h-11 w-11 rounded-xl border border-slate-700 bg-card"
+          aria-label="Notifications">
+          🔔
+          {% if expiring or expired %}
+          <span class="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-gold"></span>
+          {% endif %}
+        </button>
+        <button @click="menu = !menu" aria-label="Account menu"
+          class="relative grid place-items-center h-11 w-11 rounded-full border-2 border-emerald-400/60 bg-card text-sm font-semibold">
+          {{ user.username|slice:":2"|upper }}
+          <span class="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-400 border-2 border-ink"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dropdown menu -->
+    <div x-show="menu" x-cloak @click.outside="menu = false" class="max-w-5xl mx-auto px-4 pb-4 grid gap-2 text-sm">
+      <a href="{% url 'dashboard' %}" class="rounded-lg bg-card border border-slate-800 px-4 py-3">Dashboard</a>
+      <a href="{{ u_prop }}" class="rounded-lg bg-card border border-slate-800 px-4 py-3">Real Estate</a>
+      <a href="{{ u_pol }}" class="rounded-lg bg-card border border-slate-800 px-4 py-3">Insurance</a>
+      <a href="{{ u_fam }}" class="rounded-lg bg-card border border-slate-800 px-4 py-3">Inheritance</a>
+      <a href="{{ u_prof }}" class="rounded-lg bg-card border border-slate-800 px-4 py-3">Profile</a>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button
+          class="w-full text-left rounded-lg bg-card border border-slate-800 px-4 py-3 text-slate-400">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-5">
+    {% for m in messages %}
+    {% if m.tags == 'error' %}
+    <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
+      class="rounded-xl px-4 py-3 text-sm bg-red-900/50 text-red-200">{{ m }}</div>
+    {% else %}
+    <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
+      class="rounded-xl px-4 py-3 text-sm bg-emerald-900/50 text-emerald-200">{{ m }}</div>
+    {% endif %}
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+
+</html>

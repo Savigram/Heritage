@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="font-serif text-2xl font-semibold mb-4">Profile</h1>
+<div class="rounded-2xl border border-slate-800 bg-card p-5 space-y-1">
+    <p><span class="text-slate-400">Username:</span> {{ user.username }}</p>
+    <p><span class="text-slate-400">Email:</span> {{ user.email }}</p>
+</div>
+<a href="{% url 'password_change' %}" class="inline-block mt-4 text-sm text-gold underline">Change password</a>
+{% endblock %}

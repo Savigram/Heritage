@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Heritage Wealth Management{% endblock %}
+{% block content %}
+
+<div x-data="{ hide: false }" class="space-y-6">
+
+  <section class="rounded-3xl border border-slate-800 bg-gradient-to-br from-ink to-card p-6">
+    <div class="flex items-start justify-between gap-3">
+      <h1 class="font-serif text-4xl font-bold leading-tight">
+        Welcome back,<br>{{ user.first_name|default:user.username }}
+      </h1>
+      <span class="shrink-0 rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-sm font-medium text-gold">
+        ◆ Family Member
+      </span>
+    </div>
+    <p class="mt-4 text-[15px] text-slate-400">{{ family.name }} · Last updated {{ family.updated }}</p>
+  </section>
+
+  <section class="rounded-3xl border border-gold/30 bg-gradient-to-br from-indigo-950/60 via-card to-amber-900/20 p-6">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-sm font-medium tracking-widest text-slate-400">TOTAL FAMILY HOLDINGS</p>
+      <button type="button" @click="hide = !hide"
+              class="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"
+              x-text="hide ? 'Show' : 'Hide'"></button>
+    </div>
+    <p class="mt-5 font-serif text-5xl font-bold" x-show="!hide">{{ currency }}{{ total|floatformat:"0g" }}</p>
+    <p class="mt-5 font-serif text-5xl font-bold" x-show="hide" x-cloak>••••••</p>
+    <p class="mt-3 text-sm text-slate-400">Across {{ item_count }} recorded item{{ item_count|pluralize }}</p>
+
+    {% if expected %}
+    <div class="mt-5 rounded-2xl border border-slate-700 bg-ink/70 px-4 py-3">
+      <p class="text-xs tracking-widest text-slate-400">EXPECTED IN THE FUTURE</p>
+      <p class="mt-1 text-xl font-semibold text-gold" x-show="!hide">{{ currency }}{{ expected|floatformat:"0g" }}</p>
+      <p class="mt-1 text-xl font-semibold text-gold" x-show="hide" x-cloak>••••••</p>
+      <p class="mt-1 text-xs text-slate-500">Not yet received, so not included in the total above.</p>
+    </div>
+    {% endif %}
+
+    <p class="mt-4 text-xs text-slate-500">{{ family.note }}</p>
+  </section>
+
+  {% for s in sections %}
+  <section>
+    <div class="mb-3 flex items-end justify-between">
+      <h2 class="font-serif text-2xl font-semibold">{{ s.icon }} {{ s.title }}</h2>
+      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ s.total|floatformat:"0g" }}</p>
+      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for item in s.items %}
+      <div class="rounded-2xl border border-slate-800 bg-card p-4">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-semibold">{{ item.name }}</h3>
+          <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ item.badge_class }}">{{ item.get_status_display }}</span>
+        </div>
+        <p class="mt-1 text-sm text-slate-400">{{ item.detail }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ item.value|default_if_none:""|floatformat:"0g" }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+      </div>
+      {% empty %}
+      <p class="text-sm text-slate-500">Nothing in this category yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% empty %}
+  <section class="rounded-2xl border border-dashed border-slate-700 bg-card p-6 text-center">
+    <p class="text-slate-300">Nothing has been recorded yet.</p>
+    <p class="mt-1 text-sm text-slate-500">The family administrator will add the family's holdings here.</p>
+  </section>
+  {% endfor %}
+
+  {% if properties %}
+  <section>
+    <div class="mb-3 flex items-end justify-between">
+      <h2 class="font-serif text-2xl font-semibold">🏠 Property Records</h2>
+      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ property_total|floatformat:"0g" }}</p>
+      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for p in properties %}
+      <div class="rounded-2xl border border-slate-800 bg-card p-4">
+        <h3 class="font-semibold">{{ p.title }}</h3>
+        <p class="text-sm text-slate-400">{{ p.location }} · {{ p.get_property_type_display }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ p.price|floatformat:"0g" }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if policies %}
+  <section>
+    <div class="mb-3 flex items-end justify-between">
+      <h2 class="font-serif text-2xl font-semibold">🛡 Insurance</h2>
+      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ coverage_total|floatformat:"0g" }} cover</p>
+      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for p in policies %}
+      <div class="rounded-2xl border border-slate-800 bg-card p-4">
+        <h3 class="font-semibold">{{ p.provider }}</h3>
+        <p class="text-sm text-slate-400">{{ p.policy_type }} · #{{ p.policy_number }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ p.coverage_amount|floatformat:"0g" }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+        <p class="text-xs text-slate-500">Valid {{ p.start_date|date:"M j, Y" }} to {{ p.end_date|date:"M j, Y" }}</p>
+        {% for b in p.beneficiaries.all %}
+        <p class="mt-1 text-xs text-slate-400">Beneficiary: {{ b.name }} ({{ b.relationship }}) · {{ b.percentage }}%</p>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% for f in families %}
+  <section>
+    <h2 class="mb-3 font-serif text-2xl font-semibold">👨‍👩‍👧 {{ f.name }}: Assets &amp; Heirs</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {% for a in f.assets.all %}
+      <div class="rounded-2xl border border-slate-800 bg-card p-4">
+        <h3 class="font-semibold">{{ a.name }}</h3>
+        <p class="text-sm text-slate-400">{{ a.asset_type }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ a.value|floatformat:"0g" }}</p>
+        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+        <p class="mt-1 text-sm text-slate-400">{{ a.description }}</p>
+        {% for h in a.heirs.all %}
+        <p class="mt-1 text-xs text-slate-300">{{ h.name }} ({{ h.relationship }}) · {{ h.percentage }}%</p>
+        {% empty %}
+        <p class="mt-1 text-xs text-slate-500">No heirs listed yet.</p>
+        {% endfor %}
+      </div>
+      {% empty %}
+      <p class="text-sm text-slate-500">No assets recorded for this family yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+
+</div>
+{% endblock %}

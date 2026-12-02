@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" class="bg-[#070b17] text-slate-100">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up | Heritage Wealth Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'], serif: ['"Playfair Display"', 'serif'] },
+      colors: { gold: '#f5b83d', ink: '#0b1226', card: '#0f172a' }
+    }}}
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>[x-cloak]{display:none !important}</style>
+</head>
+<body class="min-h-screen font-sans flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <div class="text-center mb-6">
+      <div class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-emerald-400/40 bg-ink text-2xl text-gold">♛</div>
+      <h1 class="font-serif text-3xl font-bold text-gold">Heritage Wealth Management</h1>
+      <p class="mt-1 text-sm text-slate-400">Create your account</p>
+    </div>
+
+    <form method="post" x-data="{ show: false, p1: '', p2: '' }" class="space-y-4 rounded-3xl border border-slate-800 bg-card p-6">
+      {% csrf_token %}
+
+      {% for m in messages %}
+      <div class="rounded-lg bg-red-900/50 px-3 py-2 text-sm text-red-200">{{ m }}</div>
+      {% endfor %}
+
+      <div>
+        <label class="mb-1 block text-xs text-slate-400">Username</label>
+        <input type="text" name="username" value="{{ username|default:'' }}" required autofocus autocomplete="username"
+               class="w-full rounded-lg bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-gold">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs text-slate-400">Email</label>
+        <input type="email" name="email" value="{{ email|default:'' }}" autocomplete="email"
+               class="w-full rounded-lg bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-gold">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs text-slate-400">Password</label>
+        <div class="relative">
+          <input :type="show ? 'text' : 'password'" name="password1" x-model="p1" required autocomplete="new-password"
+                 class="w-full rounded-lg bg-slate-800 px-3 py-2 pr-16 outline-none focus:ring-2 focus:ring-gold">
+          <button type="button" @click="show = !show"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+                  x-text="show ? 'Hide' : 'Show'"></button>
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs text-slate-400">Confirm password</label>
+        <input :type="show ? 'text' : 'password'" name="password2" x-model="p2" required autocomplete="new-password"
+               class="w-full rounded-lg bg-slate-800 px-3 py-2 outline-none focus:ring-2 focus:ring-gold">
+        <p x-show="p2 && p1 !== p2" x-cloak class="mt-1 text-xs text-red-400">Passwords do not match.</p>
+      </div>
+
+      <button :disabled="!p1 || p1 !== p2"
+              class="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 py-2.5 font-semibold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50">
+        Create account
+      </button>
+    </form>
+
+    <p class="mt-4 text-center text-sm text-slate-400">
+      Already have an account? <a href="{% url 'login' %}" class="text-gold hover:underline">Login</a>
+    </p>
+  </div>
+</body>
+</html>

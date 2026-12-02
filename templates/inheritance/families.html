@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="font-serif text-2xl font-semibold mb-5">Family</h1>
+<div class="grid gap-4 sm:grid-cols-2">
+  {% for f in families %}
+  <a href="{% url 'family_detail' f.pk %}" class="rounded-2xl border border-slate-800 bg-card p-4 hover:border-gold/50">
+    <h3 class="font-semibold">{{ f.name }}</h3>
+    <p class="text-sm text-slate-400">{{ f.assets.count }} asset{{ f.assets.count|pluralize }}</p>
+  </a>
+  {% empty %}
+  <p class="text-slate-500">Nothing recorded yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}

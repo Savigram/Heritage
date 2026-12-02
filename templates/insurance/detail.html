@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{% url 'policy_list' %}" class="text-sm text-slate-400">← Insurance</a>
+<h1 class="font-serif text-2xl font-semibold mt-2">{{ policy.provider }}</h1>
+<p class="text-sm text-slate-400 mb-5">{{ policy.policy_type }} · #{{ policy.policy_number }}</p>
+
+<div class="grid grid-cols-3 gap-3 mb-6 text-center">
+    <div class="rounded-xl bg-card border border-slate-800 p-3">
+        <p class="text-xs text-slate-400">Premium</p>
+        <p class="font-bold">{{ policy.premium }}</p>
+    </div>
+    <div class="rounded-xl bg-card border border-slate-800 p-3">
+        <p class="text-xs text-slate-400">Coverage</p>
+        <p class="font-bold">{{ policy.coverage_amount }}</p>
+    </div>
+    <div class="rounded-xl bg-card border border-slate-800 p-3">
+        <p class="text-xs text-slate-400">Ends</p>
+        <p class="font-bold">{{ policy.end_date }}</p>
+    </div>
+</div>
+
+<h2 class="font-serif text-xl font-semibold mb-2">Beneficiaries</h2>
+{% for b in policy.beneficiaries.all %}
+<p class="rounded-lg bg-card border border-slate-800 px-4 py-2 mb-2">{{ b.name }} <span
+        class="text-slate-400 text-sm">({{ b.relationship }})</span> · {{ b.percentage }}%</p>
+{% empty %}
+<p class="text-slate-500 text-sm">None listed.</p>
+{% endfor %}
+{% endblock %}

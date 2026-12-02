@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<a href="{% url 'family_detail' asset.family.pk %}" class="text-sm text-slate-400">← {{ asset.family.name }}</a>
+<h1 class="font-serif text-2xl font-semibold mt-2">{{ asset.name }}</h1>
+<p class="text-sm text-slate-400 mb-3">{{ asset.asset_type }} · <span class="text-gold font-bold">{{ asset.value
+        }}</span></p>
+
+{% if asset.description %}<p class="text-slate-300 mb-3">{{ asset.description }}</p>{% endif %}
+{% if asset.document %}
+<a href="{% url 'asset_document' asset.pk %}" class="inline-block mb-6 text-sm text-gold underline">View document</a>
+{% endif %}
+
+<h2 class="font-serif text-xl font-semibold mb-2">Heirs</h2>
+{% for h in asset.heirs.all %}
+<div class="rounded-lg bg-card border border-slate-800 px-4 py-2 mb-2">
+    <p>{{ h.name }} <span class="text-slate-400 text-sm">({{ h.relationship }})</span> · {{ h.percentage }}%</p>
+    {% if h.conditions %}<p class="text-xs text-slate-500">{{ h.conditions }}</p>{% endif %}
+</div>
+{% empty %}
+<p class="text-slate-500 text-sm">None listed.</p>
+{% endfor %}
+{% endblock %}

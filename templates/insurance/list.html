@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="font-serif text-2xl font-semibold mb-5">Insurance</h1>
+<div class="grid gap-4 sm:grid-cols-2">
+    {% for p in policies %}
+    <a href="{% url 'policy_detail' p.pk %}"
+        class="rounded-2xl border border-slate-800 bg-card p-4 hover:border-gold/50">
+        <h3 class="font-semibold">{{ p.provider }}</h3>
+        <p class="text-sm text-slate-400">{{ p.policy_type }} · #{{ p.policy_number }}</p>
+        <p class="text-gold font-bold mt-1">{{ p.coverage_amount }}</p>
+        <p class="text-xs text-slate-500">{{ p.start_date }} to {{ p.end_date }}</p>
+    </a>
+    {% empty %}
+    <p class="text-slate-500">No policies recorded yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

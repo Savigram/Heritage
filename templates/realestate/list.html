@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="font-serif text-2xl font-semibold mb-5">Properties</h1>
+<div class="grid gap-4 sm:grid-cols-2">
+  {% for p in properties %}
+  <div class="rounded-2xl border border-slate-800 bg-card p-4">
+    {% if p.image %}<img src="{{ p.image.url }}" class="rounded-lg mb-3 h-40 w-full object-cover">{% endif %}
+    <h3 class="font-semibold">{{ p.title }}</h3>
+    <p class="text-sm text-slate-400">{{ p.location }} · {{ p.get_property_type_display }}</p>
+    <p class="text-gold font-bold mt-1">{{ p.price }}</p>
+    {% if p.description %}<p class="text-sm text-slate-400 mt-1">{{ p.description }}</p>{% endif %}
+  </div>
+  {% empty %}
+  <p class="text-slate-500">No properties recorded yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
