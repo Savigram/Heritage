@@ -3,29 +3,55 @@
 {% block content %}
 
 <script>
+  /* ========== EDIT ONLY THIS PART ========== */
   const CURRENCY = "$";
   const FAMILY = "The Family";
 
-  // Cash balance: leave null until confirmed from a real bank statement
+  // Cash balance: leave null until confirmed from a bank statement
   const BALANCE = null;
   const BALANCE_NOTE = "";   // e.g. "Per bank statement, 30 Nov 2026"
 
-  // status: "owned", "active" or "expected" (expected is not counted)
+  // status: "owned", "active" or "expected" (expected is NOT counted in the total)
+  // value: a number, or null if not yet confirmed
   const ITEMS = [
-    { cat: "Properties",    icon: "🏠", name: "Family Real Estate", detail: "Texas",         value: 2000000,  status: "owned" },
-    { cat: "Properties",    icon: "🏠", name: "Family PMS Station", detail: "Texas",         value: 305000,   status: "owned" },
-    { cat: "Companies",     icon: "🏢", name: "Arizona Ventures",   detail: "",              value: null,     status: "owned" },
-    { cat: "Companies",     icon: "🏢", name: "Rhelms Holdings",    detail: "Budapest",      value: 3000000,  status: "owned" },
-    { cat: "Bank Accounts", icon: "🏦", name: "Savings Account",    detail: "Held by admin", value: 1500000,  status: "active" },
-    { cat: "Bank Accounts", icon: "🏦", name: "Future balance",     detail: "Expected soon", value: 50000000, status: "expected" },
+    { cat: "Properties",     icon: "🏠", name: "Family Real Estate",  detail: "Texas",                 value: 2000000,  status: "owned" },
+    { cat: "Properties",     icon: "🏠", name: "Family PMS Station",  detail: "Texas",                 value: 305000,   status: "owned" },
+    { cat: "Companies",      icon: "🏢", name: "Arizona Ventures",    detail: "",                      value: null,     status: "owned" },
+    { cat: "Companies",      icon: "🏢", name: "Rhelms Holdings",     detail: "Budapest",              value: 3000000,  status: "owned" },
+    { cat: "Bank Accounts",  icon: "🏦", name: "Savings Account",     detail: "Held by admin",         value: 1500000,  status: "active" },
+    { cat: "Bank Accounts",  icon: "🏦", name: "Checking Account",    detail: "Bank name",             value: null,     status: "active" },
+    { cat: "Bank Accounts",  icon: "🏦", name: "Future balance",      detail: "Expected soon",         value: 50000000, status: "expected" },
+    { cat: "Treasury Bonds", icon: "📜", name: "U.S. Treasury Bonds", detail: "Held with bank/broker", value: null,     status: "active" },
+    { cat: "Treasury Bonds", icon: "📜", name: "Treasury Bills",      detail: "",                      value: null,     status: "active" },
   ];
+
+  // Tax records: status only
+  const TAXES = [
+    { name: "IRS Federal Tax Filing",   period: "2025", status: "Pending confirmation" },
+    { name: "State Tax Filing (Texas)", period: "2025", status: "Pending confirmation" },
+    { name: "Property Tax",             period: "2026", status: "Pending confirmation" },
+  ];
+
+  // Dated totals for the history chart (needs at least two)
+  const SNAPSHOTS = [
+    // { date: "2026-06-30", amount: 4000000 },
+    // { date: "2026-11-30", amount: 6805000 },
+  ];
+  /* ========== END EDIT ========== */
 
   function dash() {
     const colors = ["bg-emerald-400", "bg-yellow-400", "bg-indigo-400", "bg-sky-400", "bg-rose-400"];
     return {
       hide: localStorage.getItem("hwm_hide") === "1",
-      cur: CURRENCY, family: FAMILY, balance: BALANCE, note: BALANCE_NOTE, items: ITEMS,
+      cur: CURRENCY, family: FAMILY, balance: BALANCE, note: BALANCE_NOTE,
+      items: ITEMS, taxes: TAXES, snaps: SNAPSHOTS,
+
       fmt(n) { return Number(n).toLocaleString("en-US"); },
+      toggle() {
+        this.hide = !this.hide;
+        localStorage.setItem("hwm_hide", this.hide ? "1" : "0");
+      },
+
       get total() {
         return this.items.filter(i => i.status !== "expected").reduce((s, i) => s + (i.value || 0), 0);
       },
@@ -35,7 +61,8 @@
       get groups() {
         const map = {};
         this.items.forEach(i => {
-          map[i.cat] = map[i.cat] || { title: i.cat, icon: i.icon, total: 0 };
+          map[i.cat] = map[i.cat] || { title: i.cat, icon: i.icon, items: [], total: 0 };
+          map[i.cat].items.push(i);
           if (i.status !== "expected") map[i.cat].total += (i.value || 0);
         });
         return Object.values(map).map((g, k) => ({
@@ -43,9 +70,20 @@
           pct: this.total ? Math.round(g.total / this.total * 1000) / 10 : 0,
         }));
       },
-      toggle() {
-        this.hide = !this.hide;
-        localStorage.setItem("hwm_hide", this.hide ? "1" : "0");
+      get chart() {
+        const s = this.snaps;
+        if (s.length < 2) return null;
+        const v = s.map(x => x.amount);
+        const lo = Math.min(...v), hi = Math.max(...v), span = (hi - lo) || 1;
+        const t0 = new Date(s[0].date).getTime();
+        const tspan = (new Date(s[s.length - 1].date).getTime() - t0) || 1;
+        const pts = s.map(x => [
+          (new Date(x.date).getTime() - t0) / tspan * 300,
+          110 - ((x.amount - lo) / span) * 100,
+        ]);
+        const line = pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+        return { line: line, area: "0,120 " + line + " 300,120",
+                 first: s[0].date, last: s[s.length - 1].date };
       },
     };
   }
@@ -53,11 +91,15 @@
 
 <div x-data="dash()" class="space-y-4">
 
-  <!-- Cash balance -->
+  <!-- 1. CASH BALANCE -->
   <section class="rounded-3xl border border-slate-800 bg-card p-5">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-[11px] font-medium tracking-widest text-slate-400">CASH BALANCE</p>
-      <button type="button" @click="toggle()" class="min-h-[40px] rounded-xl border border-slate-700 px-3 text-sm text-slate-300"
+      <div class="min-w-0">
+        <p class="text-[11px] font-medium tracking-widest text-slate-400">CASH BALANCE</p>
+        <p class="truncate text-xs text-slate-500">Welcome back, {{ user.first_name|default:user.username }}</p>
+      </div>
+      <button type="button" @click="toggle()"
+              class="min-h-[40px] rounded-xl border border-slate-700 px-3 text-sm text-slate-300"
               x-text="hide ? 'Show' : 'Hide'"></button>
     </div>
     <template x-if="balance === null">
@@ -75,20 +117,22 @@
     </template>
   </section>
 
-  <!-- Total net portfolio -->
+  <!-- 2. TOTAL NET PORTFOLIO + ALLOCATION -->
   <section class="rounded-3xl border border-gold/30 bg-gradient-to-br from-indigo-950/70 via-card to-amber-900/20 p-5">
     <p class="text-[11px] font-medium tracking-widest text-slate-400">TOTAL NET PORTFOLIO</p>
     <p class="mt-1 break-all font-serif text-5xl font-bold" x-show="!hide" x-text="cur + fmt(total)"></p>
     <p class="mt-1 font-serif text-5xl font-bold" x-show="hide" x-cloak>••••••</p>
-    <p class="mt-2 text-sm text-slate-400">Sum of the family's recorded holdings · <span x-text="family"></span></p>
+    <p class="mt-2 text-sm text-slate-400">
+      <span x-text="family"></span> · <span x-text="items.length"></span> recorded items
+    </p>
 
     <div class="mt-5 space-y-4">
       <template x-for="g in groups" :key="g.title">
         <div>
           <div class="flex items-baseline justify-between gap-3 text-sm">
-            <span class="flex min-w-0 items-center gap-2 truncate">
+            <span class="flex min-w-0 items-center gap-2">
               <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="g.bar"></span>
-              <span x-text="g.title"></span>
+              <span class="truncate" x-text="g.title"></span>
             </span>
             <span class="shrink-0 font-mono text-slate-300">
               <span x-show="!hide" x-text="cur + fmt(g.total)"></span>
@@ -111,26 +155,111 @@
     </div>
   </section>
 
-  <!-- Placeholder tiles -->
+  <!-- 3. VALUE HISTORY -->
+  <section class="rounded-3xl border border-slate-800 bg-card p-5">
+    <h2 class="font-serif text-xl font-semibold">Estate Value History</h2>
+    <p class="mb-3 text-sm text-slate-400">Recorded totals over time</p>
+    <template x-if="chart">
+      <div>
+        <svg viewBox="0 0 300 130" class="w-full" preserveAspectRatio="none">
+          <polygon :points="chart.area" fill="rgba(16,185,129,0.18)"></polygon>
+          <polyline :points="chart.line" fill="none" stroke="#34d399" stroke-width="2"></polyline>
+        </svg>
+        <div class="mt-2 flex justify-between text-xs text-slate-500">
+          <span x-text="chart.first"></span><span x-text="chart.last"></span>
+        </div>
+      </div>
+    </template>
+    <p x-show="!chart" class="rounded-xl border border-dashed border-slate-700 p-5 text-center text-sm text-slate-500">
+      History appears here once two dated totals are recorded.
+    </p>
+  </section>
+
+  <!-- 4. HOLDINGS BY CATEGORY -->
+  <div class="space-y-3">
+    <template x-for="g in groups" :key="g.title">
+      <section class="rounded-2xl border border-slate-800 bg-card" x-data="{ open: false }">
+        <button type="button" @click="open = !open" class="flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span class="min-w-0">
+            <span class="block truncate font-serif text-lg font-semibold" x-text="g.icon + ' ' + g.title"></span>
+            <span class="block text-sm text-gold" x-show="!hide" x-text="cur + fmt(g.total)"></span>
+            <span class="block text-sm text-gold" x-show="hide" x-cloak>••••</span>
+          </span>
+          <span class="text-slate-400" :class="open ? 'rotate-180' : ''">▾</span>
+        </button>
+        <div x-show="open" x-cloak class="grid gap-2 border-t border-slate-800 p-3 sm:grid-cols-2">
+          <template x-for="i in g.items" :key="i.name">
+            <div class="rounded-xl border border-slate-800 bg-ink/50 p-3">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold leading-snug" x-text="i.name"></h3>
+                <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize"
+                      :class="i.status === 'expected' ? 'border-gold/40 bg-gold/10 text-gold' : 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'"
+                      x-text="i.status"></span>
+              </div>
+              <p class="mt-1 text-sm text-slate-400" x-text="i.detail"></p>
+              <template x-if="i.value">
+                <div>
+                  <p class="mt-2 text-lg font-bold text-gold" x-show="!hide" x-text="cur + fmt(i.value)"></p>
+                  <p class="mt-2 text-lg font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+                </div>
+              </template>
+              <template x-if="!i.value">
+                <p class="mt-2 text-sm text-slate-500">Value to be confirmed</p>
+              </template>
+            </div>
+          </template>
+        </div>
+      </section>
+    </template>
+  </div>
+
+  <!-- 5. TAX & COMPLIANCE -->
+  <section class="rounded-3xl border border-slate-800 bg-card p-5">
+    <h2 class="font-serif text-xl font-semibold">🧾 Tax &amp; Compliance</h2>
+    <p class="mb-3 text-sm text-slate-400">Filing status as confirmed by the administrator</p>
+    <div class="space-y-2">
+      <template x-for="t in taxes" :key="t.name">
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-ink/50 px-4 py-3">
+          <div class="min-w-0">
+            <p class="truncate font-semibold" x-text="t.name"></p>
+            <p class="text-xs text-slate-400" x-text="t.period"></p>
+          </div>
+          <span class="shrink-0 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold" x-text="t.status"></span>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- 6. PLACEHOLDER TILES -->
   <section class="grid grid-cols-2 gap-3">
     <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-emerald-950 text-xl">➤</div>
       <p class="mt-2 font-semibold">Transfer Funds</p>
+      <p class="text-xs text-slate-400">Internal &amp; External</p>
       <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
     <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">🏛</div>
       <p class="mt-2 font-semibold">Withdrawals</p>
+      <p class="text-xs text-slate-400">Request &amp; Approval</p>
       <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
     <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-800 text-xl">📄</div>
       <p class="mt-2 font-semibold">Statements</p>
+      <p class="text-xs text-slate-400">Tax &amp; Audit Ready</p>
       <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
     <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
       <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">👥</div>
       <p class="mt-2 font-semibold">Beneficiaries</p>
+      <p class="text-xs text-slate-400">Trust &amp; Allocation</p>
+      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
+    </div>
+    <div class="col-span-2 rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+      <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-800 text-xl">💳</div>
+      <p class="mt-2 font-semibold">Black Metal Card</p>
+      <p class="text-xs text-slate-400">Limits &amp; Concierge</p>
       <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
   </section>
