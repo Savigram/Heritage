@@ -2,140 +2,219 @@
 {% block title %}Dashboard | Heritage Wealth Management{% endblock %}
 {% block content %}
 
-<div x-data="{ hide: false }" class="space-y-6">
+<script>
+  /* ====== EDIT HERE ONLY ====== */
+  const CURRENCY = "$";
+  const FAMILY = "The Family";
 
-  <section class="rounded-3xl border border-slate-800 bg-gradient-to-br from-ink to-card p-6">
-    <div class="flex items-start justify-between gap-3">
-      <h1 class="font-serif text-4xl font-bold leading-tight">
-        Welcome back,<br>{{ user.first_name|default:user.username }}
-      </h1>
-      <span class="shrink-0 rounded-full border border-gold/40 bg-gold/10 px-4 py-2 text-sm font-medium text-gold">
-        ◆ Family Member
-      </span>
-    </div>
-    <p class="mt-4 text-[15px] text-slate-400">{{ family.name }} · Last updated {{ family.updated }}</p>
-  </section>
+  // The entire balance. Leave null until the admin confirms it,
+  // then replace null with a number, e.g. const BALANCE = 12500000;
+  const BALANCE = null;
 
-  <section class="rounded-3xl border border-gold/30 bg-gradient-to-br from-indigo-950/60 via-card to-amber-900/20 p-6">
+  // status: "owned", "active" or "expected" (expected is NOT counted in the total)
+  const ITEMS = [
+    { cat: "Properties", icon: "🏠", name: "Family Real Estate", detail: "Texas",         value: 2000000,  status: "owned" },
+    { cat: "Properties", icon: "🏠", name: "Family PMS Station", detail: "Texas",         value: 305000,   status: "owned" },
+    { cat: "Companies",  icon: "🏢", name: "Arizona Ventures",   detail: "",              value: null,     status: "owned" },
+    { cat: "Companies",  icon: "🏢", name: "Rhelms Holdings",    detail: "Budapest",      value: 3000000,  status: "owned" },
+    { cat: "Bank Accounts", icon: "🏦", name: "Savings Account", detail: "Held by admin", value: 1500000,  status: "active" },
+    { cat: "Bank Accounts", icon: "🏦", name: "Future balance",  detail: "Expected soon", value: 50000000, status: "expected" },
+  ];
+
+  // Vehicles the family plans to give the children
+  const CHILDREN = [
+    // { child: "Name", wish: "Toyota Land Cruiser", status: "Planned" },
+  ];
+  /* ====== END EDIT ====== */
+
+  function dash() {
+    const colors = ["bg-emerald-400", "bg-yellow-400", "bg-indigo-400", "bg-sky-400", "bg-rose-400"];
+    return {
+      hide: localStorage.getItem("hwm_hide") === "1",
+      cur: CURRENCY, family: FAMILY, balance: BALANCE, items: ITEMS, children: CHILDREN,
+      fmt(n) { return Number(n).toLocaleString("en-US"); },
+      get total() {
+        return this.items.filter(i => i.status !== "expected")
+                         .reduce((s, i) => s + (i.value || 0), 0);
+      },
+      get expected() {
+        return this.items.filter(i => i.status === "expected")
+                         .reduce((s, i) => s + (i.value || 0), 0);
+      },
+      get groups() {
+        const map = {};
+        this.items.forEach(i => {
+          map[i.cat] = map[i.cat] || { title: i.cat, icon: i.icon, items: [], total: 0 };
+          map[i.cat].items.push(i);
+          if (i.status !== "expected") map[i.cat].total += (i.value || 0);
+        });
+        return Object.values(map).map((g, k) => ({
+          ...g,
+          bar: colors[k % colors.length],
+          pct: this.total ? Math.round(g.total / this.total * 1000) / 10 : 0,
+        }));
+      },
+      toggle() {
+        this.hide = !this.hide;
+        localStorage.setItem("hwm_hide", this.hide ? "1" : "0");
+      },
+    };
+  }
+</script>
+
+<div x-data="dash()" class="space-y-4">
+
+  <!-- TOTAL VALUE (top) -->
+  <section class="rounded-3xl border border-gold/30 bg-gradient-to-br from-indigo-950/70 via-card to-amber-900/20 p-5 sm:p-7">
     <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-medium tracking-widest text-slate-400">TOTAL FAMILY HOLDINGS</p>
-      <button type="button" @click="hide = !hide"
-              class="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-300"
+      <div class="min-w-0">
+        <p class="text-xs uppercase tracking-widest text-slate-400">Welcome back</p>
+        <h1 class="truncate font-serif text-xl font-bold">{{ user.first_name|default:user.username }}</h1>
+      </div>
+      <button type="button" @click="toggle()"
+              class="min-h-[40px] rounded-xl border border-slate-700 px-3 text-sm text-slate-300"
               x-text="hide ? 'Show' : 'Hide'"></button>
     </div>
-    <p class="mt-5 font-serif text-5xl font-bold" x-show="!hide">{{ currency }}{{ total|floatformat:"0g" }}</p>
-    <p class="mt-5 font-serif text-5xl font-bold" x-show="hide" x-cloak>••••••</p>
-    <p class="mt-3 text-sm text-slate-400">Across {{ item_count }} recorded item{{ item_count|pluralize }}</p>
 
-    {% if expected %}
-    <div class="mt-5 rounded-2xl border border-slate-700 bg-ink/70 px-4 py-3">
-      <p class="text-xs tracking-widest text-slate-400">EXPECTED IN THE FUTURE</p>
-      <p class="mt-1 text-xl font-semibold text-gold" x-show="!hide">{{ currency }}{{ expected|floatformat:"0g" }}</p>
+    <p class="mt-5 text-[11px] font-medium tracking-widest text-slate-400">TOTAL FAMILY HOLDINGS</p>
+    <p class="mt-1 break-all font-serif text-5xl font-bold" x-show="!hide" x-text="cur + fmt(total)"></p>
+    <p class="mt-1 font-serif text-5xl font-bold" x-show="hide" x-cloak>••••••</p>
+    <p class="mt-2 text-sm text-slate-400"><span x-text="family"></span> · <span x-text="items.length"></span> recorded items</p>
+
+    <div class="mt-4 rounded-xl border border-slate-700 bg-ink/70 px-4 py-3" x-show="expected > 0">
+      <p class="text-[11px] tracking-widest text-slate-400">EXPECTED IN THE FUTURE</p>
+      <p class="mt-1 text-xl font-semibold text-gold" x-show="!hide" x-text="cur + fmt(expected)"></p>
       <p class="mt-1 text-xl font-semibold text-gold" x-show="hide" x-cloak>••••••</p>
-      <p class="mt-1 text-xs text-slate-500">Not yet received, so not included in the total above.</p>
+      <p class="mt-1 text-xs text-slate-500">Not yet received, so not in the total.</p>
     </div>
-    {% endif %}
-
-    <p class="mt-4 text-xs text-slate-500">{{ family.note }}</p>
   </section>
 
-  {% for s in sections %}
-  <section>
-    <div class="mb-3 flex items-end justify-between">
-      <h2 class="font-serif text-2xl font-semibold">{{ s.icon }} {{ s.title }}</h2>
-      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ s.total|floatformat:"0g" }}</p>
-      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-      {% for item in s.items %}
-      <div class="rounded-2xl border border-slate-800 bg-card p-4">
-        <div class="flex items-start justify-between gap-2">
-          <h3 class="font-semibold">{{ item.name }}</h3>
-          <span class="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold {{ item.badge_class }}">{{ item.get_status_display }}</span>
+  <!-- ENTIRE BALANCE (placeholder until confirmed) -->
+  <section class="rounded-3xl border border-slate-800 bg-card p-5">
+    <p class="text-[11px] font-medium tracking-widest text-slate-400">ENTIRE BALANCE</p>
+    <template x-if="balance === null">
+      <div>
+        <p class="mt-2 font-serif text-2xl font-semibold text-slate-300">Awaiting confirmation</p>
+        <p class="mt-1 text-sm text-slate-500">The administrator will confirm the entire balance here.</p>
+      </div>
+    </template>
+    <template x-if="balance !== null">
+      <div>
+        <p class="mt-2 font-serif text-4xl font-bold text-gold" x-show="!hide" x-text="cur + fmt(balance)"></p>
+        <p class="mt-2 font-serif text-4xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+        <p class="mt-1 text-xs text-slate-500">Confirmed by the administrator</p>
+      </div>
+    </template>
+  </section>
+
+  <!-- ASSET ALLOCATION -->
+  <section class="rounded-3xl border border-slate-800 bg-card p-5">
+    <h2 class="font-serif text-xl font-semibold">Asset Allocation</h2>
+    <p class="mb-4 text-sm text-slate-400">Share of total holdings by category</p>
+    <div class="space-y-4">
+      <template x-for="g in groups" :key="g.title">
+        <div>
+          <div class="flex items-baseline justify-between gap-3 text-sm">
+            <span class="min-w-0 truncate" x-text="g.icon + ' ' + g.title"></span>
+            <span class="shrink-0 font-mono text-slate-300">
+              <span x-show="!hide" x-text="cur + fmt(g.total)"></span>
+              <span x-show="hide" x-cloak>••••</span>
+              (<span x-text="g.pct"></span>%)
+            </span>
+          </div>
+          <div class="mt-1.5 h-2 rounded-full bg-slate-800">
+            <div class="h-2 rounded-full" :class="g.bar" :style="'width:' + g.pct + '%'"></div>
+          </div>
         </div>
-        <p class="mt-1 text-sm text-slate-400">{{ item.detail }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ item.value|default_if_none:""|floatformat:"0g" }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
-      </div>
-      {% empty %}
-      <p class="text-sm text-slate-500">Nothing in this category yet.</p>
-      {% endfor %}
+      </template>
     </div>
   </section>
-  {% empty %}
-  <section class="rounded-2xl border border-dashed border-slate-700 bg-card p-6 text-center">
-    <p class="text-slate-300">Nothing has been recorded yet.</p>
-    <p class="mt-1 text-sm text-slate-500">The family administrator will add the family's holdings here.</p>
-  </section>
-  {% endfor %}
 
-  {% if properties %}
-  <section>
-    <div class="mb-3 flex items-end justify-between">
-      <h2 class="font-serif text-2xl font-semibold">🏠 Property Records</h2>
-      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ property_total|floatformat:"0g" }}</p>
-      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
+  <!-- ACTION TILES (placeholders) -->
+  <section class="grid grid-cols-2 gap-3">
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+      <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-emerald-950 text-xl">➤</div>
+      <p class="mt-2 font-semibold">Transfer Funds</p>
+      <p class="text-xs text-slate-400">Internal &amp; External</p>
+      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-      {% for p in properties %}
-      <div class="rounded-2xl border border-slate-800 bg-card p-4">
-        <h3 class="font-semibold">{{ p.title }}</h3>
-        <p class="text-sm text-slate-400">{{ p.location }} · {{ p.get_property_type_display }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ p.price|floatformat:"0g" }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
-      </div>
-      {% endfor %}
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+      <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">🏛</div>
+      <p class="mt-2 font-semibold">Withdrawals</p>
+      <p class="text-xs text-slate-400">Request &amp; Approval</p>
+      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+      <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-slate-800 text-xl">📄</div>
+      <p class="mt-2 font-semibold">Statements</p>
+      <p class="text-xs text-slate-400">Tax &amp; Audit Ready</p>
+      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-card p-4 text-center opacity-80">
+      <div class="mx-auto grid h-11 w-11 place-items-center rounded-xl bg-amber-950 text-xl">👥</div>
+      <p class="mt-2 font-semibold">Beneficiaries</p>
+      <p class="text-xs text-slate-400">Trust &amp; Allocation</p>
+      <span class="mt-2 inline-block rounded-full border border-gold/40 bg-gold/10 px-2 py-0.5 text-[10px] font-semibold text-gold">COMING SOON</span>
     </div>
   </section>
-  {% endif %}
 
-  {% if policies %}
-  <section>
-    <div class="mb-3 flex items-end justify-between">
-      <h2 class="font-serif text-2xl font-semibold">🛡 Insurance</h2>
-      <p class="text-sm text-gold" x-show="!hide">{{ currency }}{{ coverage_total|floatformat:"0g" }} cover</p>
-      <p class="text-sm text-gold" x-show="hide" x-cloak>••••</p>
-    </div>
-    <div class="grid gap-3 sm:grid-cols-2">
-      {% for p in policies %}
-      <div class="rounded-2xl border border-slate-800 bg-card p-4">
-        <h3 class="font-semibold">{{ p.provider }}</h3>
-        <p class="text-sm text-slate-400">{{ p.policy_type }} · #{{ p.policy_number }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ p.coverage_amount|floatformat:"0g" }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
-        <p class="text-xs text-slate-500">Valid {{ p.start_date|date:"M j, Y" }} to {{ p.end_date|date:"M j, Y" }}</p>
-        {% for b in p.beneficiaries.all %}
-        <p class="mt-1 text-xs text-slate-400">Beneficiary: {{ b.name }} ({{ b.relationship }}) · {{ b.percentage }}%</p>
-        {% endfor %}
-      </div>
-      {% endfor %}
+  <!-- CHILDREN'S VEHICLES -->
+  <section class="rounded-3xl border border-slate-800 bg-card p-5">
+    <h2 class="font-serif text-xl font-semibold">🚗 Vehicles for the Children</h2>
+    <p class="mb-3 text-sm text-slate-400">Each child's chosen vehicle</p>
+    <p class="rounded-xl border border-dashed border-slate-700 p-4 text-center text-sm text-slate-500" x-show="children.length === 0">
+      No selections recorded yet.
+    </p>
+    <div class="space-y-2">
+      <template x-for="c in children" :key="c.child">
+        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-ink/50 px-4 py-3">
+          <div>
+            <p class="font-semibold" x-text="c.child"></p>
+            <p class="text-sm text-slate-400" x-text="c.wish"></p>
+          </div>
+          <span class="rounded-full border border-gold/40 bg-gold/10 px-2.5 py-0.5 text-[11px] font-semibold text-gold" x-text="c.status"></span>
+        </div>
+      </template>
     </div>
   </section>
-  {% endif %}
 
-  {% for f in families %}
-  <section>
-    <h2 class="mb-3 font-serif text-2xl font-semibold">👨‍👩‍👧 {{ f.name }}: Assets &amp; Heirs</h2>
-    <div class="grid gap-3 sm:grid-cols-2">
-      {% for a in f.assets.all %}
-      <div class="rounded-2xl border border-slate-800 bg-card p-4">
-        <h3 class="font-semibold">{{ a.name }}</h3>
-        <p class="text-sm text-slate-400">{{ a.asset_type }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="!hide">{{ currency }}{{ a.value|floatformat:"0g" }}</p>
-        <p class="mt-2 text-xl font-bold text-gold" x-show="hide" x-cloak>••••••</p>
-        <p class="mt-1 text-sm text-slate-400">{{ a.description }}</p>
-        {% for h in a.heirs.all %}
-        <p class="mt-1 text-xs text-slate-300">{{ h.name }} ({{ h.relationship }}) · {{ h.percentage }}%</p>
-        {% empty %}
-        <p class="mt-1 text-xs text-slate-500">No heirs listed yet.</p>
-        {% endfor %}
-      </div>
-      {% empty %}
-      <p class="text-sm text-slate-500">No assets recorded for this family yet.</p>
-      {% endfor %}
-    </div>
-  </section>
-  {% endfor %}
+  <!-- ALL HOLDINGS -->
+  <div class="space-y-3">
+    <template x-for="(g, idx) in groups" :key="g.title">
+      <section class="rounded-2xl border border-slate-800 bg-card" x-data="{ open: true }">
+        <button type="button" @click="open = !open" class="flex w-full items-center justify-between gap-3 p-4 text-left">
+          <span class="min-w-0">
+            <span class="block truncate font-serif text-lg font-semibold" x-text="g.icon + ' ' + g.title"></span>
+            <span class="block text-sm text-gold" x-show="!hide" x-text="cur + fmt(g.total)"></span>
+            <span class="block text-sm text-gold" x-show="hide" x-cloak>••••</span>
+          </span>
+          <span class="text-slate-400">▾</span>
+        </button>
+        <div x-show="open" class="grid gap-2 border-t border-slate-800 p-3 sm:grid-cols-2">
+          <template x-for="i in g.items" :key="i.name">
+            <div class="rounded-xl border border-slate-800 bg-ink/50 p-3">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold leading-snug" x-text="i.name"></h3>
+                <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize"
+                      :class="i.status === 'expected' ? 'border-gold/40 bg-gold/10 text-gold' : 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'"
+                      x-text="i.status"></span>
+              </div>
+              <p class="mt-1 text-sm text-slate-400" x-text="i.detail"></p>
+              <template x-if="i.value">
+                <div>
+                  <p class="mt-2 text-lg font-bold text-gold" x-show="!hide" x-text="cur + fmt(i.value)"></p>
+                  <p class="mt-2 text-lg font-bold text-gold" x-show="hide" x-cloak>••••••</p>
+                </div>
+              </template>
+              <template x-if="!i.value">
+                <p class="mt-2 text-sm text-slate-500">Value to be confirmed</p>
+              </template>
+            </div>
+          </template>
+        </div>
+      </section>
+    </template>
+  </div>
 
 </div>
 {% endblock %}

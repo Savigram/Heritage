@@ -208,3 +208,8 @@ def dashboard(request):
                                     end_date__lte=today + timedelta(days=60)),
         "expired": policies.filter(end_date__lt=today).count(),
     })
+
+
+@login_required
+def dashboard(request):
+    return render(request, "dashboard.html")
